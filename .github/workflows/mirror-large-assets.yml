@@ -48,9 +48,13 @@ jobs:
 
           def paged(path):
               out, page = [], 1
+              # A path may be relative (prefixed with the API root) or an
+              # absolute URL such as assets_url, which already contains the
+              # host. Prefixing an absolute URL with API would corrupt it.
+              base = path if path.startswith('http') else API + path
               while True:
-                  sep = '&' if '?' in path else '?'
-                  chunk = call(API + path + sep + 'per_page=100&page=%d' % page)
+                  sep = '&' if '?' in base else '?'
+                  chunk = call(base + sep + 'per_page=100&page=%d' % page)
                   out += chunk
                   if len(chunk) < 100:
                       break
