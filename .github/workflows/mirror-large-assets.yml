@@ -59,6 +59,21 @@ jobs:
 
           upstream = paged('/repos/%s/releases' % UP)
           fork = paged('/repos/%s/releases' % FORK)
+
+          def assets_of(rel):
+              # The release list endpoint embeds only a truncated asset
+              # preview, so the full list must come from assets_url. Without
+              # this, "have" is under-counted and every run re-uploads assets
+              # that are already present.
+              url = rel.get('assets_url')
+              if not url:
+                  return rel.get('assets', [])
+              return paged(url)
+
+          for r in upstream:
+              r['assets'] = assets_of(r)
+          for r in fork:
+              r['assets'] = assets_of(r)
           by_tag = {r['tag_name']: r for r in fork}
           print('UPSTREAM_RELEASES', len(upstream), 'FORK_RELEASES', len(fork), flush=True)
           cap = int(os.environ.get('MAX_ASSETS') or 0)
