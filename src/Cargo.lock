@@ -1159,6 +1159,7 @@ dependencies = [
  "concat-doc",
  "concat-effects",
  "concat-export",
+ "concat-footage",
  "concat-host",
  "concat-log",
  "concat-mcp",
@@ -1278,6 +1279,22 @@ dependencies = [
  "concat-log",
  "concat-media",
  "concat-render",
+ "concat-vision",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "concat-footage"
+version = "0.2.14"
+dependencies = [
+ "concat-core",
+ "concat-doc",
+ "concat-host",
+ "concat-log",
+ "concat-media",
+ "concat-speech",
  "concat-vision",
  "log",
  "serde",

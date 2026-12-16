@@ -206,6 +206,7 @@ export global Editor {
     callback beats-on-changed(on: bool);
     callback beats-marks-changed(index: int);
     callback beats-cut();
+    callback beats-arrange();
     /// The Library's sound-effect shelf: `catalogue-audio` less the three
     /// treatments, which live as switches under Basic > Treatments.
     in-out property <[CatalogueEntryData]> catalogue-audio-library;
@@ -431,6 +432,8 @@ export global Editor {
     in-out property <bool> can-undo;
     in-out property <bool> can-redo;
     in-out property <string> merge-blocked-because;
+    /// Merge's own words: what it does, or how far a running one has got
+    /// and that pressing it again stops it.
     in-out property <string> merge-label;
     /// What the selection offers the tray's sound and word tools: one clip
     /// with sound for Captions to start on, one title for Speak to read.

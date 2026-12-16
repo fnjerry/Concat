@@ -576,6 +576,14 @@ impl Studio {
         self.ensure_stabilizers();
         self.ensure_voices();
         self.ensure_regions();
+        self.follow_transcript();
+    }
+
+    /// Brings the Transcript page up to the timeline, while it is up.
+    pub(super) fn follow_transcript(&mut self) {
+        let mut pane = std::mem::take(&mut self.transcript);
+        pane.follow(self);
+        self.transcript = pane;
     }
 
     pub fn undo(&mut self) {
@@ -656,7 +664,7 @@ impl Studio {
         };
         self.autosave.stop();
         // The write order is captured with the snapshot, not later when a
-        // worker happens to pick it up.
+        // write starts: an older snapshot that lands late is passed over.
         let pending = session.prepare_save(None);
         let path = pending.folder.to_string_lossy().into_owned();
         self.dirty = false;

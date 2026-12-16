@@ -485,6 +485,12 @@ impl SettingsPane {
                 );
                 studio.prefs.software_gpu = !on;
                 studio.prefs.software_after_crash = None;
+                // On again is the person's own go at the card that hung.
+                if on && let Some(card) = studio.prefs.gpu_hung.take() {
+                    log::info!(
+                        "settings: Draw on the GPU tries {card} again, which once did not finish a frame"
+                    );
+                }
                 studio.prefs.save(&studio.host.dirs);
                 // Read only at launch: offered as a restart now, which
                 // saves and reopens the project, or later.
@@ -702,9 +708,6 @@ impl SettingsPane {
                         quit_for_switch("for an update", || {});
                     }
                     Ok(Installed::Replaced) => {
-                        // The bundle on disk is already the new build; what
-                        // is left is to start it, and that waits on the
-                        // project being saved.
                         log::info!("update: {version} is in place · Concat starts it");
                         studio.notify(&tf("settings.versionInstalled", &[&version]), false);
                         quit_for_switch("for an update", move || {
@@ -1131,8 +1134,12 @@ impl SettingsPane {
                         concat_speech::tts::Family::Chatterbox => {
                             (t("settings.voiceStudio"), t("settings.voiceStudioNote"))
                         }
-                        concat_speech::tts::Family::Kokoro => (t("settings.voiceMany"), t("settings.voiceManyNote")),
-                        concat_speech::tts::Family::Pocket => (t("settings.voiceQuick"), t("settings.voiceQuickNote")),
+                        concat_speech::tts::Family::Kokoro => {
+                            (t("settings.voiceMany"), t("settings.voiceManyNote"))
+                        }
+                        concat_speech::tts::Family::Pocket => {
+                            (t("settings.voiceQuick"), t("settings.voiceQuickNote"))
+                        }
                         concat_speech::tts::Family::System => {
                             (model.label.clone(), model.blurb.clone())
                         }
@@ -1371,15 +1378,6 @@ fn fixed_note(why: Fixed) -> String {
     }
 }
 
-/// Saves and closes the project, then quits - running `after`, the start of
-/// a build already replaced on disk, only once the project has been written.
-///
-/// A switch is only worth making if the save lands first. The relaunch of a
-/// replaced build used to be scheduled before the save, so a save that then
-/// failed started the new build over a window that still held the old
-/// session. Now a failed save starts nothing and quits nothing: the window
-/// stays up with `close_project`'s reason, and the bundle already on disk
-/// can be started by hand.
 /// Saves, quits and starts Concat again on `project`; see
 /// `updates::restart`. A save that fails keeps the window, as any close.
 pub(crate) fn restart(project: Option<std::path::PathBuf>) {
@@ -1394,11 +1392,16 @@ pub(crate) fn restart(project: Option<std::path::PathBuf>) {
 
 /// Closes the window to make way for another start of Concat - `how`, as
 /// [`crate::closing`] says it - and runs `after` once the project is saved.
+///
+/// On a turn of the window's own, with the studio free: the message that
+/// asks for it is still being handled. The next Concat starts - or the
+/// installer is left to finish - only once the save landed; one that
+/// failed keeps this window, offering to quit without saving.
 fn quit_for_switch(how: &'static str, after: impl FnOnce() + Send + 'static) {
-    on_ui(move |studio, app, models| {
+    on_ui(move |studio, app, _| {
         crate::closing(how);
         studio.save_layout(slint::ComponentHandle::window(app));
-        let outcome = close_window(
+        let closed = close_window(
             || studio.close_project(),
             || {
                 after();
@@ -1406,11 +1409,10 @@ fn quit_for_switch(how: &'static str, after: impl FnOnce() + Send + 'static) {
                 slint::quit_event_loop().ok();
             },
         );
-        if let Err(error) = outcome {
+        if let Err(error) = closed {
             log::debug!("close: not switching, project could not be saved: {error}");
             studio.offer_quit_without_saving(error);
             studio.refresh_art();
-            studio.publish(app, models);
         }
     });
 }
